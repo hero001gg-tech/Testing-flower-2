@@ -1,0 +1,155 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local SoundService = game:GetService("SoundService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local isTransformed = false
+local originalDesc = nil
+local glitchSound = nil
+local screenGui = nil
+
+-- UGC Catalog IDs for פרחים (VeggieBush set)
+local flowersDesc = Instance.new("HumanoidDescription")
+flowersDesc.Head = 80665274535322  -- Dynamic Head
+flowersDesc.Torso = 132469735299535  -- Torso
+flowersDesc.LeftArm = 107457327708301  -- Left Arm
+flowersDesc.RightArm = 112947369239519  -- Right Arm
+flowersDesc.LeftLeg = 124936972670056  -- Left Leg
+flowersDesc.RightLeg = 101557225087924  -- Right Leg
+
+-- Scales for elongated body
+flowersDesc.BodyHeightScale = 3.0
+flowersDesc.BodyDepthScale = 0.25
+flowersDesc.BodyWidthScale = 0.25
+flowersDesc.HeadScale = 1.8
+flowersDesc.ProportionScale = 0.5
+
+-- All black + no clothes/face
+flowersDesc.Face = 0
+flowersDesc.Shirt = 0
+flowersDesc.Pants = 0
+flowersDesc.GraphicTShirt = 0
+flowersDesc.HeadColor = Color3.new(0, 0, 0)
+flowersDesc.TorsoColor = Color3.new(0, 0, 0)
+flowersDesc.LeftArmColor = Color3.new(0, 0, 0)
+flowersDesc.RightArmColor = Color3.new(0, 0, 0)
+flowersDesc.LeftLegColor = Color3.new(0, 0, 0)
+flowersDesc.RightLegColor = Color3.new(0, 0, 0)
+
+-- Creepy whistle sound (Roblox library whistle + glitch effect)
+local WHISTLE_SOUND_ID = "rbxassetid://131961136"  -- Classic whistle sound
+
+local function transformCharacter()
+    local char = player.Character
+    if not char then return end
+    local humanoid = char:FindFirstChild("Humanoid")
+    if not humanoid then return end
+
+    -- Apply Flowers desc
+    humanoid:ApplyDescription(flowersDesc)
+
+    -- Neon black material for glitch
+    wait(0.5)  -- Wait for load
+    for _, part in pairs(char:GetChildren()) do
+        if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+            part.Material = Enum.Material.Neon
+            part.Color = Color3.new(0, 0, 0)
+        end
+    end
+
+    -- Looped whistle sound + random pitch
+    glitchSound = Instance.new("Sound")
+    glitchSound.SoundId = WHISTLE_SOUND_ID
+    glitchSound.Looped = true
+    glitchSound.Volume = 0.8
+    glitchSound.Parent = char:FindFirstChild("Head") or char.PrimaryPart
+    glitchSound:Play()
+    glitchSound.Pitch = math.random(80, 120) / 100  -- Glitch pitch
+
+    -- Glitch effect: slight shaking
+    spawn(function()
+        while isTransformed do
+            local root = char:FindFirstChild("HumanoidRootPart")
+            if root then
+                local tween = TweenService:Create(root, TweenInfo.new(0.05), {CFrame = root.CFrame * CFrame.new(math.random(-1,1)/10, math.random(-1,1)/10, 0)})
+                tween:Play()
+            end
+            wait(0.1)
+        end
+    end)
+
+    -- Creepy GUI text
+    screenGui = Instance.new("ScreenGui")
+    screenGui.Parent = playerGui
+    screenGui.IgnoreGuiInset = true
+
+    local textLabel = Instance.new("TextLabel")
+    textLabel.Parent = screenGui
+    textLabel.Size = UDim2.new(1, 0, 1, 0)
+    textLabel.BackgroundTransparency = 1
+    textLabel.Text = "DO YOU HEAR THE WHISTLE?"
+    textLabel.TextColor3 = Color3.new(1, 0, 0)
+    textLabel.TextScaled = true
+    textLabel.Font = Enum.Font.SourceSansBold
+    textLabel.TextStrokeTransparency = 0
+    textLabel.TextStrokeColor3 = Color3.new(0, 0, 0)
+
+    -- Glitch text effect
+    spawn(function()
+        while isTransformed do
+            textLabel.Position = UDim2.new(0, math.random(-10,10), 0, math.random(-10,10))
+            textLabel.TextTransparency = math.random(0,50)/100
+            wait(0.05)
+        end
+    end)
+
+    -- Name billboard: פרחים
+    local billboard = Instance.new("BillboardGui", char.Head)
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.StudsOffset = Vector3.new(0, 3, 0)
+    local nameLabel = Instance.new("TextLabel", billboard)
+    nameLabel.Size = UDim2.new(1, 0, 1, 0)
+    nameLabel.BackgroundTransparency = 1
+    nameLabel.Text = "פרחים"
+    nameLabel.TextColor3 = Color3.new(1, 0, 0)
+    nameLabel.TextScaled = true
+    nameLabel.Font = Enum.Font.SourceSansHeavy
+end
+
+local function revertCharacter()
+    local char = player.Character
+    if not char then return end
+    local humanoid = char:FindFirstChild("Humanoid")
+    if not humanoid or not originalDesc then return end
+
+    humanoid:ApplyDescription(originalDesc)
+    if glitchSound then glitchSound:Stop() glitchSound:Destroy() end
+    if screenGui then screenGui:Destroy() end
+    isTransformed = false
+end
+
+-- Handle character spawn/respawn
+local function onCharacterAdded(char)
+    local humanoid = char:WaitForChild("Humanoid")
+    originalDesc = humanoid:GetAppliedDescription()  -- Save original
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+
+-- Key press F to toggle
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if input.KeyCode == Enum.KeyCode.F then
+        isTransformed = not isTransformed
+        if isTransformed then
+            transformCharacter()
+        else
+            revertCharacter()
+        end
+    end
+end)
+
+print("Flowers (פרחים) script ready! Press F to transform 😈")
